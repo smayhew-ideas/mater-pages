@@ -276,7 +276,7 @@
   #hint { margin-left: 16px; align-self: center; font-size: 10px; letter-spacing: 1px; color: rgba(165,157,138,0.7); white-space: nowrap; }
 
   #fork {
-    position: fixed; top: 110px; left: 42%; transform: translateX(-50%);
+    position: fixed; top: 110px; left: 42%; width: min(460px, 92vw); transform: translateX(-50%);
     background: rgba(10,10,8,0.82); border: 1px solid rgba(210,185,120,0.35);
     padding: 22px 26px 20px; text-align: center; z-index: 200;
     opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
@@ -435,13 +435,19 @@
   </div>
 </div>
 
-<div id="fork" role="dialog" aria-labelledby="fork-h">
+<div id="fork" inert role="dialog" aria-labelledby="fork-h">
+  <div id="fork-choice">
   <div class="fork-k">You are here</div>
-  <div class="fork-h" id="fork-h">If we do nothing, the loop stays open.<br>Closing it has to be chosen.</div>
-  <div class="fork-note">The record runs to 2025. The choice is being made now. Past this point nothing is measured.</div>
+  <div class="fork-h" id="fork-h">On what terms do we give commercial AI access to what people create?</div>
+  <div class="fork-note">Keeping the loop open carries a cost. The people whose work and judgment sustain AI carry it. Closing the loop makes a return to the source a condition of access.</div>
   <div class="fork-b">
-    <button class="fbtn open" data-mode="open">Do nothing<small>the loop stays open</small></button>
-    <button class="fbtn closed" data-mode="closed">Close the loop<small>a share is paid back</small></button>
+    <button class="fbtn open" data-mode="open">Keep the loop open<small>Follow the cost.</small></button>
+    <button class="fbtn closed" data-mode="closed">Close the loop<small>Require a share of revenue to return through the trust.</small></button>
+  </div>
+  </div>
+  <div id="fork-entry" hidden aria-live="polite">
+    <div class="fork-k">[MATER]</div>
+    <div class="fork-h" id="entry-heading">Access now carries an obligation to the source.</div>
   </div>
 </div>
 
@@ -701,9 +707,9 @@ const Ledger = (() => {
   };
   const roadLbl = {
     closed: el('text', { x: X1, y: v2y(scenarioValue(1.86, 'closed')) - 5, 'text-anchor': 'end',
-      'font-size': 6.5, 'font-family': FONT, 'letter-spacing': 1 }, 'IF WE CHOOSE'),
+      'font-size': 6.5, 'font-family': FONT, 'letter-spacing': 1 }, 'CLOSED LOOP'),
     open: el('text', { x: X1, y: v2y(scenarioValue(1.86, 'open')) - 5, 'text-anchor': 'end',
-      'font-size': 6.5, 'font-family': FONT, 'letter-spacing': 1 }, 'IF WE DO NOTHING'),
+      'font-size': 6.5, 'font-family': FONT, 'letter-spacing': 1 }, 'OPEN LOOP'),
   };
 
   // Measured record: solid line, one point per year
@@ -1030,15 +1036,36 @@ function setMode(m) {
   btns.mode.textContent = loopMode === 'closed' ? 'Loop: Closed' : 'Loop: Open';
   btns.mode.classList.toggle('open', loopMode === 'open');
 }
-function hideFork() { forkEl.classList.remove('show'); }
-function togglePause() { hideFork(); setPaused(!paused); }
+const forkChoice = document.getElementById('fork-choice');
+const forkEntry = document.getElementById('fork-entry');
+let entryTimer;
+function hideFork() {
+  clearTimeout(entryTimer);
+  forkEl.classList.remove('show');
+  forkEl.inert = true;
+  forkChoice.hidden = false;
+  forkEntry.hidden = true;
+  forkEl.setAttribute('aria-labelledby', 'fork-h');
+}
+function togglePause() {
+  if (forkEl.inert) setPaused(!paused);
+}
 
 btns.pause.addEventListener('click', togglePause);
 window.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); togglePause(); }
 });
 forkEl.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => {
-  setMode(b.dataset.mode); hideFork(); setPaused(false);
+  setMode(b.dataset.mode);
+  if (b.dataset.mode === 'closed') {
+    forkChoice.hidden = true;
+    forkEntry.hidden = false;
+    forkEl.setAttribute('aria-labelledby', 'entry-heading');
+    entryTimer = setTimeout(() => { hideFork(); setPaused(false); }, 3200);
+  } else {
+    hideFork();
+    setPaused(false);
+  }
 }));
 btns.reset.addEventListener('click', () => {
   forkShown = false; hideFork(); ramsEl.classList.remove('compact'); setMode('open');
@@ -1053,6 +1080,7 @@ btns.reset.addEventListener('click', () => {
 btns.mode.addEventListener('click', () => setMode(loopMode === 'closed' ? 'open' : 'closed'));
 
 slider.addEventListener('input', () => {
+  hideFork();
   scrubbing = true;
   progress = sliderToProgress(parseFloat(slider.value));
   if (!paused) setPaused(true);
@@ -1136,7 +1164,7 @@ function draw(ts) {
   Ledger.update(progress, healthShown);
   // The record ends at 2025: stop and ask which road
   if (!paused && !scrubbing && !forkShown && prevProgress < 1.0 && progress >= 1.0) {
-    forkShown = true; progress = 1.0; setPaused(true); forkEl.classList.add('show');
+    forkShown = true; progress = 1.0; setPaused(true); forkEl.inert = false; forkEl.classList.add('show');
   }
   // The toggle is the record (open, locked) until 2025; after that it follows the reader's choice
   {
@@ -1151,7 +1179,7 @@ function draw(ts) {
   ramsEl.classList.toggle('compact', progress > 0.13);
   {
     const now = progress <= 1.0 ? 'The record · measured'
-      : (loopMode === 'closed' ? 'If we choose · drawn' : 'If we do nothing · drawn');
+      : (loopMode === 'closed' ? 'Closed loop · drawn' : 'Open loop · drawn');
     if (ramsNow.textContent !== now) ramsNow.textContent = now;
     const bandTxt = (progress > 1.0 && loopMode === 'closed') ? 'Mater: the Source, named' : 'The Source';
     const lgBand = document.getElementById('lg-band');

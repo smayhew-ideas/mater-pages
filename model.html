@@ -1400,10 +1400,11 @@ function draw(ts) {
   // Preserve original SVG aspect and its own 64% opacity. No added blue glow.
   const identityAlpha = materIdentityAlpha(progress, loopMode);
   if (identityAlpha > 0 && materMark.complete && materMark.naturalWidth > 0) {
-    const markW = Math.min(scale * 1.55, W * 0.55);
+    const markW = Math.min(scale * 1.24, W * 0.44);
     const markH = markW * 90 / 488;
     ctx.save();
-    ctx.globalAlpha = identityAlpha;
+    // Match the homepage layer's 59% opacity while retaining the SVG's 64% alpha.
+    ctx.globalAlpha = identityAlpha * (0.59 / 0.64);
     ctx.drawImage(materMark, cx - markW / 2, cy - markH / 2, markW, markH);
     ctx.restore();
   }

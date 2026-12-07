@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATER · The intelligent return</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e6dece;background:#080908;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}
+main{max-width:1360px;margin:auto;padding:clamp(16px,3vw,46px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-weight:300;font-size:clamp(22px,3vw,36px);margin:5px 0;letter-spacing:-.035em}
+small,summary{font:11px/1.6 monospace;letter-spacing:.15em;text-transform:uppercase;color:#7ac8c7}
+button,summary,input{cursor:pointer}button{color:inherit;background:transparent;border:1px solid #56574f;padding:9px 14px;font:inherit}
+button:hover,button[aria-pressed=true]{background:#163032;color:#abefed;border-color:#70bfc2}
+section{display:grid;grid-template-columns:1fr 310px;align-items:center;gap:24px;border-block:1px solid #30322d;margin:14px 0;padding:18px 0}
+figure{margin:0;min-width:0}canvas{width:100%;height:clamp(230px,48vh,550px);display:block}
+figcaption{display:flex;justify-content:center;gap:18px;font-size:12px;flex-wrap:wrap;color:#c4beb0}
+.gold{color:#e4b665}.blue{color:#85b6ea}.mint{color:#7de1cb}
+aside{border-left:1px solid #30322d;padding-left:22px}
+output,b{font-variant-numeric:tabular-nums;font-weight:400}
+#score{font-size:40px;font-weight:300;letter-spacing:-.04em}
+#trend{height:80px;width:100%;display:block;margin:6px 0}
+input{accent-color:#7ac8c7;width:100%;margin:7px 0 12px}
+#finding{margin:12px 0 0;min-height:62px;color:#c8c6ba;font-size:13px}
+footer input{flex:1;min-width:60px;margin:0}footer output{font-size:22px}
+details{margin-top:16px;color:#c6c2b7;max-width:790px}summary{width:fit-content}
+@media(max-width:760px){section{grid-template-columns:1fr;gap:16px}aside{border:0;padding:0}canvas{height:230px}figcaption{gap:9px}header{flex-wrap:wrap}#finding{min-height:0}}
+</style>
+<main>
+<header><div><small>MATER / 03 &nbsp; · &nbsp; Hypothetical scenario</small><h1>The intelligent return</h1></div>
+<div><button id="openLoop">Open loop</button> <button id="closedLoop">Close the loop</button></div></header>
+<section>
+<figure><canvas id="torus" aria-label="Spiral torus illustrating human contributions, revenue returned and the timing of reviews"></canvas>
+<figcaption><span class="gold">● Human input</span><span class="blue">● Revenue returned</span><span class="mint">◇ Review</span></figcaption></figure>
+<aside>
+<div class="row"><small>Source capacity</small><output id="delta"></output></div>
+<div class="row"><output id="score"></output><span id="pay" class="blue"></span></div>
+<svg id="trend" viewBox="0 0 280 80" role="img" aria-label="Capacity from 2025 through 2044, dashed line indicates starting level">
+<path d="M5 40H275" stroke="#686960" stroke-dasharray="3 4"/><path id="curve" stroke="#d8c394" stroke-width="1.7" fill="none"/><circle id="point" r="4" fill="#fff"/></svg>
+<label class="row" for="rate">Initial share of revenue <output id="share"></output></label>
+<input id="rate" type="range" min="0" max="10" step=".5" value="3">
+<label class="row" for="loss">Annual cost of renewal <output id="cost"></output></label>
+<input id="loss" type="range" min="0" max="6" step=".5" value="3">
+<label><input style="width:auto" id="review" type="checkbox" checked> Test a rate review every 3 years</label>
+<p id="finding"></p>
+</aside></section>
+<footer><button id="play">Play</button><output id="year"></output><input id="time" aria-label="Scenario year" type="range" min="0" max="19" value="9"><span>2044</span><button id="reset">Reset</button></footer>
+<details><summary>How the model works</summary>
+<p>Start with 100 capacity points in 2025. This is a thought experiment with invented units. The dashed line marks the starting level. Each year adds 1.5 points of independent renewal and subtracts the annual cost in points. A cost below 1.5 allows an open loop to grow.</p>
+<p>Assume $100 of covered revenue each year. Under closure each dollar returned adds 0.4 capacity points two years later. The share is capped at 10%. At three-year intervals, the optional rule raises the share by one percentage point if capacity declined over those years, and lowers it by one if capacity grew above 100 and exceeds its prior review level. The new rate starts the following year. An open loop pays zero.</p>
+<p>The gold band scales with capacity. Blue dots show dollars per $100. A green ring marks a review year. The spiral and motion illustrate the exchange. This rule cannot learn a response from data. The costs, delay, effectiveness and revenue base would all need evidence. Try a cost of 6 to see even the maximum return fall short.</p></details>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const canvas = get('torus'), ctx = canvas.getContext('2d');
+let closed = true, rows, timer;
+function simulate(){
+  const series = [{capacity:100,paid:0}];
+  let rate = closed ? Number(get('rate').value) : 0;
+  for(let i=1;i<=19;i++){
+    const paid = rate;
+    const effect = i>2 ? series[i-2].paid * .4 : 0;
+    const capacity = series[i-1].capacity + 1.5 - Number(get('loss').value) + effect;
+    const review = closed && get('review').checked && i%3===0;
+    if(review){
+      const change = capacity - series[i-3].capacity;
+      if(change < -1e-8) rate = Math.min(10,rate+1);
+      else if(change > 1e-8 && capacity>100) rate = Math.max(0,rate-1);
+    }
+    series.push({capacity,paid,review,next:rate});
+  }
+  return series;
+}
+function update(){
+  rows = simulate();
+  const i = Number(get('time').value), row = rows[i];
+  get('openLoop').setAttribute('aria-pressed',!closed);
+  get('closedLoop').setAttribute('aria-pressed',closed);
+  get('rate').disabled = get('review').disabled = !closed;
+  get('share').value = closed ? get('rate').value+'%' : '0%';
+  get('cost').value = get('loss').value+' pts';
+  get('year').value = 2025+i;
+  get('score').value = row.capacity.toFixed(1);
+  get('delta').value = (row.capacity>100?'+':'')+(row.capacity-100).toFixed(1)+' since 2025';
+  get('pay').textContent = '$'+row.paid+' per $100';
+  const x=k=>5+270*k/19, y=k=>40-(rows[k].capacity-100)*.34;
+  get('curve').setAttribute('d',rows.map((r,k)=>(k?'L':'M')+x(k)+' '+y(k)).join(' '));
+  get('point').setAttribute('cx',x(i));get('point').setAttribute('cy',y(i));
+  get('finding').textContent = !i ? 'Both paths begin here. Press Play to follow the next 19 years.' :
+    row.review ? 'Review · Capacity moved from '+rows[i-3].capacity.toFixed(1)+' to '+row.capacity.toFixed(1)+'. Next year’s share is '+row.next+'%.' :
+    !closed ? 'People carry the cost of renewal. Can independent renewal cover it?' :
+    i<=2 ? 'The first payments have arrived. Their assumed effect on capacity takes two years.' :
+    row.capacity < rows[i-1].capacity - 1e-8 ? 'Capacity is still falling. What would it take to sustain the people who teach the next generation?' :
+    'Capacity is holding or growing this year. How much depends on the assumed effect of each dollar?';
+}
+function stop(){clearInterval(timer);timer=null;get('play').textContent='Play'}
+get('play').onclick=()=>{
+  if(timer){stop();return}
+  if(+get('time').value===19){get('time').value=0;update()}
+  get('play').textContent='Pause';
+  timer=setInterval(()=>{get('time').stepUp();update();if(+get('time').value===19)stop()},1700);
+};
+get('reset').onclick=()=>{stop();closed=true;get('time').value=0;get('rate').value=3;get('loss').value=3;get('review').checked=true;update()};
+get('openLoop').onclick=()=>{closed=false;update()};
+get('closedLoop').onclick=()=>{closed=true;update()};
+for(const id of ['time','rate','loss','review'])get(id).oninput=()=>{stop();update()};
+update();
+const MATER_MARK_SVG = "<svg width=\"488\" height=\"90\" viewBox=\"0 0 488 90\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<g opacity=\"0.64\" filter=\"url(#filter0_i_3504_162)\">\n<path d=\"M-8.58307e-05 89.784V-4.95911e-05H39.3449V16.512H23.3489V73.2719H39.3449V89.784H-8.58307e-05ZM43.8337 88.752V26.8319H67.8277V36.507H68.0857C71.6977 31.089 77.8897 25.7999 91.1767 25.7999H92.7247C107.818 25.7999 115.687 29.154 119.557 38.7H119.686C123.169 31.2179 131.167 25.7999 145.357 25.7999H146.905C170.383 25.7999 176.188 32.2499 176.188 56.2439V88.752H152.194V57.921C152.194 46.698 149.356 44.118 139.81 44.118H138.391C124.072 44.118 122.008 47.601 122.008 58.0499V88.752H98.0137V57.921C98.0137 46.4399 94.7887 44.118 85.6297 44.118H84.2107C70.0207 44.118 67.8277 47.4719 67.8277 58.0499V88.752H43.8337ZM201.261 89.784C175.59 89.784 170.946 85.398 170.946 70.563V67.725C170.946 53.6639 177.267 49.2779 201.519 49.2779H204.486C216.999 49.2779 223.965 50.4389 227.319 54.5669H227.835V49.794C227.835 41.0219 226.287 39.7319 213.258 39.7319H210.42C197.262 39.7319 195.327 41.0219 195.327 44.7629V45.6659H172.623V44.2469C172.623 30.057 181.137 25.7999 211.581 25.7999H214.806C245.895 25.7999 251.7 30.3149 251.7 55.986V88.752H227.964V81.657H227.577C223.32 86.946 219.837 89.784 204.099 89.784H201.261ZM210.807 75.594H212.226C226.932 75.594 228.351 74.046 228.351 69.402V68.628C228.351 63.984 226.932 62.436 212.226 62.436H210.807C195.972 62.436 194.424 63.726 194.424 68.628V69.402C194.424 74.304 195.972 75.594 210.807 75.594ZM282.183 89.784C260.124 89.784 254.061 83.85 254.061 65.2739V43.215H242.451V26.8319H254.061V10.707H277.668V26.8319H315.207V43.215H277.668V61.146C277.668 71.208 278.958 72.3689 286.827 72.3689H288.117C295.728 72.3689 296.502 70.821 296.502 63.4679V61.533H316.884V67.4669C316.884 84.4949 309.144 89.784 285.15 89.784H282.183ZM347.85 89.784C316.374 89.784 307.344 85.398 307.344 58.695V57.1469C307.344 30.573 318.18 25.7999 344.883 25.7999H349.269C376.875 25.7999 387.969 30.057 387.969 52.116V62.5649H330.822V63.8549C330.822 73.53 333.66 74.82 347.979 74.82H350.559C363.588 74.82 365.781 73.53 365.781 68.3699V67.854H388.227V69.2729C388.227 85.656 376.488 89.784 352.494 89.784H347.85ZM330.822 49.923H365.265V48.762C365.265 41.9249 362.943 39.861 348.366 39.861H347.205C333.273 39.861 330.822 41.9249 330.822 49.923ZM383.29 88.752V26.8319H406.897V39.3449H407.284C410.251 30.96 416.443 25.7999 430.504 25.7999H431.794C449.08 25.7999 452.95 32.1209 452.95 47.7299C452.95 49.407 452.95 52.7609 452.692 55.083H431.149V51.0839C431.149 44.7629 428.827 43.3439 420.442 43.3439H419.41C410.38 43.3439 407.284 46.956 407.284 57.921V88.752H383.29ZM448.042 89.784V73.2719H464.038V16.512H448.042V-4.95911e-05H487.387V89.784H448.042Z\" fill=\"white\"/>\n</g>\n<defs>\n<filter id=\"filter0_i_3504_162\" x=\"0\" y=\"0\" width=\"487.387\" height=\"93.7839\" filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\n<feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"/>\n<feBlend mode=\"normal\" in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"/>\n<feColorMatrix in=\"SourceAlpha\" type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0\" result=\"hardAlpha\"/>\n<feOffset dy=\"4\"/>\n<feGaussianBlur stdDeviation=\"2\"/>\n<feComposite in2=\"hardAlpha\" operator=\"arithmetic\" k2=\"-1\" k3=\"1\"/>\n<feColorMatrix type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0\"/>\n<feBlend mode=\"normal\" in2=\"shape\" result=\"effect1_innerShadow_3504_162\"/>\n</filter>\n</defs>\n</svg>";
+const mark=new Image();
+mark.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(MATER_MARK_SVG);
+const tau=Math.PI*2;
+function draw(ms){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const row=rows[+get('time').value], scale=Math.min(w/2.86,h/1.88);
+  const t=ms*.00015;
+  function project(u,v){
+    const radius=1+.36*Math.cos(v);
+    return [w/2+scale*radius*Math.cos(u),h/2+scale*(radius*Math.sin(u)*.48+.315*Math.sin(v))];
+  }
+  function line(fn,steps,color,width){
+    ctx.beginPath();
+    for(let j=0;j<=steps;j++)ctx.lineTo(...fn(tau*j/steps));
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  for(let j=0;j<42;j++)line(v=>project(j*tau/42+t*.18,v),60,'#d7c49918',.7);
+  for(let j=0;j<16;j++)line(u=>project(u,j*tau/16),150,'#d7c4991a',.8);
+  if(closed&&row.paid&&mark.naturalWidth){
+    const width=1.24*scale;
+    ctx.globalAlpha=.59/.64;
+    ctx.drawImage(mark,(w-width)/2,h/2-width*45/488,width,width*90/488);
+    ctx.globalAlpha=1;
+  }
+  ctx.shadowBlur=12;ctx.shadowColor='#edb852';
+  line(u=>project(u,Math.PI),180,'#edc27f99',row.capacity*.035);
+  ctx.shadowBlur=0;
+  line(u=>project(7*u+t,3*u),850,'#f5e7ca80',1.15);
+  if(row.review)line(u=>project(u,Math.PI*.65),200,'#7de1cb',1.6);
+  function dot(pos,size,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(...pos,size,0,tau);ctx.fill();
+  }
+  for(let j=0;j<240;j++){
+    const u=j*tau/240+t*.26;
+    dot(project(7*u+t,3*u),.65+j%6*.15,'#f6c36bb0');
+  }
+  for(let j=0;j<row.paid*12;j++){
+    const u=j*2.4-t;
+    dot(project(u,Math.PI+(j*.37-t*3)%tau),1.65,'#89c6ff');
+  }
+  ctx.shadowBlur=15;ctx.shadowColor='#fff3cb';
+  dot(project(t*2,t*3/7),3.5,'#fff7e4');ctx.shadowBlur=0;
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></html>

@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATER · The living source</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e6dece;background:#080908;font:14px/1.5 Inter,Helvetica,Arial,sans-serif}
+main{max-width:1360px;margin:auto;padding:clamp(16px,3vw,46px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-weight:300;font-size:clamp(22px,3vw,36px);margin:5px 0;letter-spacing:-.035em}
+small,summary{font:11px/1.6 monospace;letter-spacing:.15em;text-transform:uppercase;color:#7ac8c7}
+button,summary,input{cursor:pointer}button{color:inherit;background:transparent;border:1px solid #56574f;padding:9px 14px;font:inherit}
+button:hover,button[aria-pressed=true]{background:#163032;color:#abefed;border-color:#70bfc2}
+section{display:grid;grid-template-columns:1fr 310px;align-items:center;gap:24px;border-block:1px solid #30322d;margin:14px 0;padding:18px 0}
+figure{margin:0;min-width:0}canvas{width:100%;height:clamp(230px,48vh,550px);display:block}
+figcaption{display:flex;justify-content:center;gap:18px;font-size:12px;flex-wrap:wrap;color:#c4beb0}
+.gold{color:#e4b665}.blue{color:#85b6ea}.mint{color:#7de1cb}
+aside{border-left:1px solid #30322d;padding-left:22px}
+output,b{font-variant-numeric:tabular-nums;font-weight:400}
+#score{font-size:40px;font-weight:300;letter-spacing:-.04em}
+#trend{height:80px;width:100%;display:block;margin:6px 0}
+input{accent-color:#7ac8c7;width:100%;margin:7px 0 12px}
+#finding{margin:12px 0 0;min-height:62px;color:#c8c6ba;font-size:13px}
+footer input{flex:1;min-width:60px;margin:0}footer output{font-size:22px}
+details{margin-top:16px;color:#c6c2b7;max-width:790px}summary{width:fit-content}
+@media(max-width:760px){section{grid-template-columns:1fr;gap:16px}aside{border:0;padding:0}canvas{height:230px}figcaption{gap:9px}header{flex-wrap:wrap}#finding{min-height:0}}
+#story{min-height:60px;margin:10px auto;color:#ead4a0;max-width:530px}
+#journey{text-align:center;margin-top:16px}
+#tip{color:#edc27f;border-color:#806438}
+#flow{font-size:13px;line-height:1.6;margin-top:12px}
+canvas{height:clamp(205px,39vh,480px)}
+#trend{height:55px}
+</style>
+<main>
+<header><div><small>MATER / 04 &nbsp; · &nbsp; Hypothetical scenario</small><h1>The living source</h1></div>
+<div><button id="openLoop">Open loop</button> <button id="closedLoop">Close the loop</button></div></header>
+<section>
+<figure><canvas id="torus" aria-label="Spiral torus illustrating human contributions, revenue returned and the timing of reviews"></canvas>
+<figcaption><span class="gold">● Human input</span><span class="blue">● Revenue returned</span></figcaption>
+<div id="journey"><button id="tip">Follow a pancake tip</button>
+<p id="story" aria-live="polite">Follow one kitchen discovery into a possible training collection.</p></div></figure>
+<aside>
+<div class="row"><small>Source capacity</small><output id="delta"></output></div>
+<div class="row"><output id="score"></output><span id="pay" class="blue"></span></div>
+<svg id="trend" viewBox="0 0 280 80" role="img" aria-label="Capacity from 2025 through 2044, dashed line indicates starting level">
+<path d="M5 40H275" stroke="#686960" stroke-dasharray="3 4"/><path id="curve" stroke="#d8c394" stroke-width="1.7" fill="none"/><circle id="point" r="4" fill="#fff"/></svg>
+<label class="row" for="rate">Initial share of revenue <output id="share"></output></label>
+<input id="rate" type="range" min="0" max="10" step=".5" value="3">
+<label class="row" for="loss">Annual cost of renewal <output id="cost"></output></label>
+<input id="loss" type="range" min="0" max="6" step=".5" value="3">
+<label><input style="width:auto" id="review" type="checkbox" checked> Test a rate review every 3 years</label>
+<div id="flow" class="blue"></div><p id="finding"></p>
+</aside></section>
+<footer><button id="play">Play</button><output id="year"></output><input id="time" aria-label="Scenario year" type="range" min="0" max="19" value="9"><span>2044</span><button id="reset">Reset</button></footer>
+<details><summary>How the model works</summary>
+<p>Start with 100 capacity points in 2025. This is a thought experiment with invented units. The dashed line marks the starting level. Each year adds 1.5 points of independent renewal and subtracts the annual cost in points. A cost below 1.5 allows an open loop to grow.</p>
+<p>Assume $100 of covered revenue each year. Under closure each dollar returned adds 0.4 capacity points two years later. The share is capped at 10%. At three-year intervals, the optional rule raises the share by one percentage point if capacity declined over those years, and lowers it by one if capacity grew above 100 and exceeds its prior review level. The new rate starts the following year. An open loop pays zero.</p>
+<p>The outer band reflects capacity. Blue pulses represent pooled revenue flowing through a trust. Gold traces illustrate possible inputs. No individual comment is tracked or assigned revenue. The spiral and motion illustrate the exchange. This rule cannot learn a response from data. The costs, delay, effectiveness and revenue base would all need evidence. Try a cost of 6 to see even the maximum return fall short.</p></details>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const c = get('torus'), ctx = c.getContext('2d');
+let closed = true, rows, timer;
+function simulate(){
+  const series = [{capacity:100,paid:0}];
+  let rate = closed ? Number(get('rate').value) : 0;
+  for(let i=1;i<=19;i++){
+    const paid = rate;
+    const effect = i>2 ? series[i-2].paid * .4 : 0;
+    const capacity = series[i-1].capacity + 1.5 - Number(get('loss').value) + effect;
+    const review = closed && get('review').checked && i%3===0;
+    if(review){
+      const change = capacity - series[i-3].capacity;
+      if(change < -1e-8) rate = Math.min(10,rate+1);
+      else if(change > 1e-8 && capacity>100) rate = Math.max(0,rate-1);
+    }
+    series.push({capacity,paid,review,next:rate});
+  }
+  return series;
+}
+function update(){
+  rows = simulate();
+  const i = Number(get('time').value), row = rows[i];
+  get('openLoop').setAttribute('aria-pressed',!closed);
+  get('closedLoop').setAttribute('aria-pressed',closed);
+  get('rate').disabled = get('review').disabled = !closed;
+  get('share').value = closed ? get('rate').value+'%' : '0%';
+  get('cost').value = get('loss').value+' pts';
+  get('year').value = 2025+i;
+  get('score').value = row.capacity.toFixed(1);
+  get('delta').value = (row.capacity>100?'+':'')+(row.capacity-100).toFixed(1)+' since 2025';
+  get('pay').textContent = '$'+row.paid+' per $100';
+  const x=k=>5+270*k/19, y=k=>40-(rows[k].capacity-100)*.34;
+  get('curve').setAttribute('d',rows.map((r,k)=>(k?'L':'M')+x(k)+' '+y(k)).join(' '));
+  const effect = i>2 ? rows[i-2].paid*.4 : 0;
+  get('flow').textContent = !closed ? 'Open loop · No payment to the trust.' :
+    'Trust payment now: $'+row.paid+' per $100. Capacity gained this year from payments two years ago: '+effect.toFixed(1)+' pts.';
+  get('point').setAttribute('cx',x(i));get('point').setAttribute('cy',y(i));
+  get('finding').textContent = !i ? 'Both paths begin here. Press Play to follow the next 19 years.' :
+    row.review ? 'Review · Capacity moved from '+rows[i-3].capacity.toFixed(1)+' to '+row.capacity.toFixed(1)+'. Next year’s share is '+row.next+'%.' :
+    !closed ? 'People carry the cost of renewal. Can independent renewal cover it?' :
+    i<=2 ? 'The model applies each payment’s assumed effect two years later.' :
+    row.capacity < rows[i-1].capacity - 1e-8 ? 'Capacity is still falling. What would it take to sustain the people who teach the next generation?' :
+    'Capacity is holding or growing this year. How much depends on the assumed effect of each dollar?';
+}
+function stop(){clearInterval(timer);timer=null;get('play').textContent='Play'}
+get('play').onclick=()=>{
+  if(timer){stop();return}
+  if(+get('time').value===19){get('time').value=0;update()}
+  get('play').textContent='Pause';
+  timer=setInterval(()=>{get('time').stepUp();update();if(+get('time').value===19)stop()},1700);
+};
+get('reset').onclick=()=>{endTip();stop();closed=true;get('time').value=0;get('rate').value=3;get('loss').value=3;get('review').checked=true;update()};
+get('openLoop').onclick=()=>{closed=false;update()};
+get('closedLoop').onclick=()=>{closed=true;update()};
+for(const id of ['time','rate','loss','review'])get(id).oninput=()=>{stop();update()};
+update();
+
+let progress=1, dpShown=0, sweepU=0, rotY=.5, rotX=.22, cloudTime=0;
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const angDist = (a, b) => Math.abs((((a - b) % TAU) + TAU * 1.5) % TAU - Math.PI);
+// Size from the canvas as actually displayed (iPad Safari can report a stale window size after rotation)
+let viewW = 0, viewH = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = c.getBoundingClientRect();
+  viewW = Math.round(r.width) || window.innerWidth;
+  viewH = Math.round(r.height) || window.innerHeight;
+  c.width = Math.floor(viewW * dpr);
+  c.height = Math.floor(viewH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => { setTimeout(resize, 250); setTimeout(resize, 800); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+function project(x, y, z, cx, cy, rX, rY, scale) {
+  const cosY = Math.cos(rY), sinY = Math.sin(rY);
+  const cosX = Math.cos(rX), sinX = Math.sin(rX);
+  const x1 = x * cosY + z * sinY;
+  const z1 = -x * sinY + z * cosY;
+  const y1 = y * cosX - z1 * sinX;
+  const z2 = y * sinX + z1 * cosX;
+  const fov = 6;
+  const s = fov / (fov + z2 * 0.3);
+  return [cx + x1 * scale * s, cy + y1 * scale * s, z2, s];
+}
+
+const R = 1.0, r = 0.36;
+const SPIRAL_TOTAL = 1800, SP = 3, SQ = 7;
+const spiralPts = [];
+const spiralU = [];   // longitude of each spiral point — used for reuse re-lighting
+// Spiral density gradient: winding accelerates as extraction compounds,
+// stabilizes as Dividend closes the loop.
+for (let i = 0; i < SPIRAL_TOTAL; i++) {
+  const frac = i / SPIRAL_TOTAL;
+  const accel = frac < 0.5
+    ? frac * frac * 4
+    : 1 - (frac - 0.5) * (frac - 0.5) * 2;
+  const tBase = frac * TAU * SQ;
+  const tWarped = tBase * (1 + accel * 0.38);
+  spiralPts.push([
+    (R + r * Math.cos(tWarped * SP / SQ)) * Math.cos(tWarped),
+    r * Math.sin(tWarped * SP / SQ),
+    (R + r * Math.cos(tWarped * SP / SQ)) * Math.sin(tWarped)
+  ]);
+  spiralU.push(tWarped % TAU);
+}
+
+const TU = 48, TV = 24;
+const rings = [];
+for (let i = 0; i <= TU; i++) {
+  const u = (i / TU) * TAU;
+  const ring = [];
+  for (let j = 0; j <= TV; j++) {
+    const v = (j / TV) * TAU;
+    ring.push([
+      (R + r * Math.cos(v)) * Math.cos(u),
+      r * Math.sin(v),
+      (R + r * Math.cos(v)) * Math.sin(u)
+    ]);
+  }
+  rings.push(ring);
+}
+
+// ═══════════════════════════════════════════════════════════════
+const PCOUNT = 600;
+const parts = [];
+function resetP(p) {
+  const vtx = 0.67;
+  const shifted = progress >= 0.35;
+  const inflow = shifted && Math.random() < 0.13;
+  const ret = !inflow && Math.random() < 0.22;
+  p.type = inflow ? 'inflow' : ret ? 'return' : 'extract';
+  p.u = Math.random() * TAU;
+  if (inflow) {
+    // Inflow lifts off the Source band at the current pass and travels toward the bore
+    p.u = sweepU + (Math.random() - 0.5) * 0.6;
+    p.v = (Math.random() - 0.5) * 0.3;
+    p.life = 0; p.maxLife = 0.9 + Math.random() * 0.8;
+    p.speed = 0.012 + Math.random() * 0.008;
+    return;
+  }
+  // Migrate toward inner bore (v=π) as the vortex forms
+  const bias = vtx * vtx;
+  const spread = Math.PI * (0.55 - vtx * 0.38);
+  if (Math.random() < bias) p.v = Math.PI + (Math.random() - 0.5) * spread;
+  else p.v = p.type === 'return' ? Math.PI + Math.random() * Math.PI : Math.random() * Math.PI;
+  p.life = 0;
+  p.maxLife = 0.5 + Math.random() * 1.0;
+  p.speed = 0.012 + Math.random() * 0.008;
+}
+for (let i = 0; i < PCOUNT; i++) {
+  const p = {};
+  resetP(p);
+  p.life = Math.random() * p.maxLife;
+  parts.push(p);
+}
+const stages=[
+  'Kitchen · I flipped a pancake too soon. It tore.',
+  'Next batch · I waited until the bubbles popped. This one held together.',
+  'Public recipe comment · “Wait until the bubbles pop before you flip it.”',
+  'Possible collection · If the comment is collected and selected, it could join material used for AI training.',
+  'The gold point blends into the cloud. This imagined journey ends here. The blue current represents pooled revenue.'
+];
+let startTip=null,stage=-1;
+function endTip(){
+  startTip=null;
+  stage=-1;
+  get('tip').textContent='Follow a pancake tip';
+  get('story').textContent='Follow one kitchen discovery into a possible training collection.';
+}
+get('tip').onclick=()=>{
+  if(startTip!==null){endTip();return}
+  startTip=performance.now();
+  get('tip').textContent='End story';
+};
+function onSurface(u,v,cx,cy,scale){
+  const radius=R+r*Math.cos(v);
+  return project(radius*Math.cos(u),r*Math.sin(v),radius*Math.sin(u),cx,cy,rotX,rotY,scale);
+}
+let last=performance.now();
+function draw(ts){
+  const dt=clamp((ts-last)/1000,0,.05);
+  last=ts;
+  cloudTime+=dt*.18;
+  rotY+=dt*.055;
+  sweepU+=dt*.9;
+  const row=rows[Number(get('time').value)];
+  const healthShown=row.capacity/100;
+  const vortex=1,steps=SPIRAL_TOTAL,reuseW=1;
+  const loopMode=closed?'closed':'open';
+  if(Math.abs(c.clientWidth-viewW)>1||Math.abs(c.clientHeight-viewH)>1)resize();
+  const W=viewW,H=viewH,cx=W*.5,cy=H*.5,scale=Math.min(W*.34,H*.73);
+   {
+    const circ = 0; // 0 = extraction behavior, 1 = circulation
+    parts.forEach(p => {
+      p.life += dt * 0.6;
+      if (p.life > p.maxLife) resetP(p);
+      if (p.type === 'extract') {
+        p.u += p.speed * 2.5;
+        p.v += p.speed * 0.8 * (1 - circ) + p.speed * 0.15 * circ;
+      } else if (p.type === 'return') {
+        p.u -= p.speed * 2.5;
+        p.v -= p.speed * 1.0 * (1 - circ) - p.speed * 0.15 * circ;
+      } else {
+        p.u += p.speed;
+        p.v += p.speed * 3 * (1 - circ * 0.7);
+      }
+    });
+  }
+
+  ctx.fillStyle = '#050504';
+  ctx.fillRect(0, 0, W, H);
+
+  const dp = row.paid / 10;
+  const blueK = Math.min(1, dp * 2.5); // return arc: absent while open, fully present by Accounting
+  // ── Longitude lines ──
+  for (let j = 0; j < TV; j += 3) {
+    ctx.beginPath(); let first = true;
+    for (let i = 0; i <= TU; i++) {
+      const [x3,y3,z3] = rings[i % TU][j];
+      const [x,y] = project(x3,y3,z3,cx,cy,rotX,rotY,scale);
+      if (first) { ctx.moveTo(x,y); first = false; } else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = 'rgba(95,90,72,0.22)';
+    ctx.lineWidth = 0.45; ctx.stroke();
+  }
+
+  // ── Torus skin ──
+  for (let i = 0; i < TU; i++) {
+    const ni = (i + 1) % TU;
+    const u = (i / TU) * TAU;
+    const su = Math.sin(u);
+    let cr, cg, cb;
+    if (su > 0.3) {
+      // Extraction arc — gold
+      const t = Math.min(1, (su - 0.3) / 0.7);
+      cr = 200 + t * 30; cg = 155 + t * 15; cb = 55 + t * 10;
+    } else if (su < -0.3) {
+      // Return arc — grey while the loop is open; turns blue only as the Dividend arrives
+      const t = Math.min(1, (-su - 0.3) / 0.7);
+      const br = 90 + t * 20 - dp * 30, bg = 135 + t * 25 + dp * 20, bb = 185 + t * 30 + dp * 55;
+      const gr = 112 + t * 6, gg = 108 + t * 5, gb = 100 + t * 4;
+      cr = gr + (br - gr) * blueK; cg = gg + (bg - gg) * blueK; cb = gb + (bb - gb) * blueK;
+    } else {
+      cr = 130 - dp * 20; cg = 122 - dp * 5; cb = 108 + dp * 30;
+    }
+    for (let j = 0; j < TV; j++) {
+      const nj = (j + 1) % TV;
+      const p0 = rings[i][j], p1 = rings[ni][j];
+      const p2 = rings[ni][nj], p3 = rings[i][nj];
+      const [ax,ay,az] = project(p0[0],p0[1],p0[2],cx,cy,rotX,rotY,scale);
+      const [bx,by]    = project(p1[0],p1[1],p1[2],cx,cy,rotX,rotY,scale);
+      const [cx2,cy2]  = project(p2[0],p2[1],p2[2],cx,cy,rotX,rotY,scale);
+      const [dx,dy]    = project(p3[0],p3[1],p3[2],cx,cy,rotX,rotY,scale);
+      const crossZ = (bx-ax)*(dy-ay) - (by-ay)*(dx-ax);
+      if (crossZ > 0) continue;
+      const depthFade = Math.max(0, (az + 2.5) / 5.5);
+      const vMid = (j / TV) * TAU;
+      const distBore = Math.abs(vMid - Math.PI) / Math.PI;
+      const boreGlow = vortex * Math.max(0, 1 - distBore * 2.5);
+      const resonance = dp * Math.max(0, 1 - distBore * 2.0);
+      const alpha = (0.07 + boreGlow * 0.06 + resonance * 0.12) * depthFade;
+      const fr = Math.floor(Math.min(255, cr + boreGlow * 40 - resonance * 20));
+      const fg = Math.floor(Math.min(255, cg + boreGlow * 30 + resonance * 15));
+      const fb = Math.floor(Math.min(255, cb + boreGlow * 10 + resonance * 60));
+      ctx.beginPath();
+      ctx.moveTo(ax,ay); ctx.lineTo(bx,by);
+      ctx.lineTo(cx2,cy2); ctx.lineTo(dx,dy);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${fr},${fg},${fb},${alpha})`;
+      ctx.fill();
+    }
+  }
+
+  // ── Latitude rings ──
+  for (let i = 0; i < TU; i += 2) {
+    const u = (i / TU) * TAU;
+    const ring = rings[i];
+    let dAcc = 0, dCnt = 0;
+    ctx.beginPath(); let first = true;
+    for (let j = 0; j <= TV; j++) {
+      const [x3,y3,z3] = ring[j % TV];
+      const [x,y,z] = project(x3,y3,z3,cx,cy,rotX,rotY,scale);
+      dAcc += z; dCnt++;
+      if (first) { ctx.moveTo(x,y); first = false; } else ctx.lineTo(x,y);
+    }
+    const depth = 0.05 + ((dAcc/dCnt + 2) / 6) * 0.13;
+    const su = Math.sin(u);
+    if (su > 0.55) ctx.strokeStyle = `rgba(210,162,65,${depth * 1.6})`;
+    else if (su < -0.55) {
+      const lr = Math.floor(90 + 40 * blueK), lg = Math.floor(86 + 74 * blueK), lb = Math.floor(75 + 115 * blueK);
+      ctx.strokeStyle = `rgba(${lr},${lg},${lb},${depth * (1.1 + 0.3 * blueK)})`;
+    }
+    else ctx.strokeStyle = `rgba(90,86,75,${depth * 1.1})`;
+    ctx.lineWidth = 0.7; ctx.stroke();
+  }
+
+  // ── Inner wall fill ──
+  const jI = Math.floor(TV * 0.5);
+  for (let i = 0; i < TU; i++) {
+    const ni = (i+1) % TU;
+    const p0 = rings[i][jI], p1 = rings[ni][jI];
+    const p2 = rings[ni][jI+1], p3 = rings[i][jI+1];
+    const [ax,ay] = project(p0[0],p0[1],p0[2],cx,cy,rotX,rotY,scale);
+    const [bx,by] = project(p1[0],p1[1],p1[2],cx,cy,rotX,rotY,scale);
+    const [cx2,cy2] = project(p2[0],p2[1],p2[2],cx,cy,rotX,rotY,scale);
+    const [dx,dy] = project(p3[0],p3[1],p3[2],cx,cy,rotX,rotY,scale);
+    const crossZ = (bx-ax)*(dy-ay) - (by-ay)*(dx-ax);
+    if (crossZ < 0) {
+      ctx.beginPath();
+      ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.lineTo(cx2,cy2); ctx.lineTo(dx,dy);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fill();
+    }
+  }
+
+  // ── Hourglass glow + bloom ──
+  if (vortex > 0.12) {
+    const gi = Math.pow((vortex-0.12)/0.88, 1.5);
+    let boreCX = 0, boreCY = 0; const borePts = [];
+    for (let i = 0; i < TU; i++) {
+      const pt = rings[i][jI];
+      const [gx,gy,gz] = project(pt[0],pt[1],pt[2],cx,cy,rotX,rotY,scale);
+      borePts.push([gx,gy,gz]);
+      boreCX += gx; boreCY += gy;
+    }
+    boreCX /= TU; boreCY /= TU;
+
+    for (let i = 0; i < TU; i++) {
+      const [gx,gy,gz] = borePts[i];
+      if (gz > -1.0) {
+        const df = Math.max(0,(gz+2)/4.5);
+        const gr = (6 + gi*22) * (1 + dp * 1.8);
+        const gg = ctx.createRadialGradient(gx,gy,0,gx,gy,gr);
+        const warmR = Math.floor(225 - dp*80);
+        const warmG = Math.floor(200 - dp*40);
+        const warmB = Math.floor(145 + dp*110);
+        const alpha = (gi*df*0.22) * (1 - dp*0.4);
+        gg.addColorStop(0,`rgba(${warmR},${warmG},${warmB},${alpha})`);
+        gg.addColorStop(1,`rgba(${warmR-20},${warmG-20},${warmB},0)`);
+        ctx.beginPath(); ctx.arc(gx,gy,gr,0,TAU);
+        ctx.fillStyle = gg; ctx.fill();
+      }
+    }
+
+    // BLOOM — the bore cloud. Three layers breathing independently.
+    // The cloud does NOT track the spiral rotation — it is the field, not the structure.
+    if (dp > 0.05) {
+      const bloom = Math.pow(dp, 1.4);
+      const corePulse = 1 + Math.sin(cloudTime * 0.7) * 0.06;
+      const coreR = (18 + bloom * 110) * corePulse;
+      const coreDX = Math.sin(cloudTime * 0.3) * bloom * 8;
+      const coreDY = Math.cos(cloudTime * 0.23) * bloom * 5;
+      const core = ctx.createRadialGradient(boreCX + coreDX, boreCY + coreDY, 0, boreCX + coreDX, boreCY + coreDY, coreR);
+      core.addColorStop(0, `rgba(210,230,255,${bloom*0.38})`);
+      core.addColorStop(0.35, `rgba(180,210,255,${bloom*0.22})`);
+      core.addColorStop(0.7, `rgba(140,180,240,${bloom*0.10})`);
+      core.addColorStop(1, 'rgba(100,150,220,0)');
+      ctx.beginPath(); ctx.arc(boreCX + coreDX, boreCY + coreDY, coreR, 0, TAU);
+      ctx.fillStyle = core; ctx.fill();
+
+      const haloPulse = 1 + Math.sin(cloudTime * 0.41 + 1.2) * 0.09;
+      const haloR = (45 + bloom * 200) * haloPulse;
+      const haloDX = Math.sin(cloudTime * 0.19 + 2.1) * bloom * 18;
+      const haloDY = Math.cos(cloudTime * 0.15 + 0.8) * bloom * 12;
+      const halo = ctx.createRadialGradient(boreCX + haloDX, boreCY + haloDY, 0, boreCX + haloDX, boreCY + haloDY, haloR);
+      halo.addColorStop(0, `rgba(180,210,255,${bloom*0.14})`);
+      halo.addColorStop(0.4, `rgba(160,200,255,${bloom*0.08})`);
+      halo.addColorStop(1, 'rgba(120,170,240,0)');
+      ctx.beginPath(); ctx.arc(boreCX + haloDX, boreCY + haloDY, haloR, 0, TAU);
+      ctx.fillStyle = halo; ctx.fill();
+
+      if (dp > 0.85) {
+        const eyeBloom = (dp - 0.85) / 0.15;
+        const eyePulse = 1 + Math.sin(cloudTime * 0.22 + 3.7) * 0.13;
+        const eyeR = (120 + eyeBloom * 180) * eyePulse;
+        const eyeDX = Math.sin(cloudTime * 0.11 + 1.5) * bloom * 28;
+        const eyeDY = Math.cos(cloudTime * 0.09 + 4.2) * bloom * 18;
+        const eye = ctx.createRadialGradient(boreCX + eyeDX, boreCY + eyeDY, 0, boreCX + eyeDX, boreCY + eyeDY, eyeR);
+        eye.addColorStop(0, `rgba(200,225,255,${eyeBloom*0.09})`);
+        eye.addColorStop(0.5, `rgba(170,205,255,${eyeBloom*0.05})`);
+        eye.addColorStop(1, 'rgba(140,185,250,0)');
+        ctx.beginPath(); ctx.arc(boreCX + eyeDX, boreCY + eyeDY, eyeR, 0, TAU);
+        ctx.fillStyle = eye; ctx.fill();
+      }
+    }
+  }
+
+  // ── THE SOURCE — outer equator band ──
+  {
+    
+    for (let i = 0; i < TU; i++) {
+      const a = rings[i][0], b = rings[i + 1][0];
+      const [ax,ay,az] = project(a[0],a[1],a[2],cx,cy,rotX,rotY,scale);
+      const [bx,by,bz] = project(b[0],b[1],b[2],cx,cy,rotX,rotY,scale);
+      const df = Math.max(0.12, ((az + bz) / 2 + 2.5) / 5.5);
+      const u = ((i + 0.5) / TU) * TAU;
+      const local = Math.exp(-Math.pow(angDist(u, sweepU), 2) / 0.12);
+      const passEffect = 0;
+      const e = Math.max(0.03, healthShown + passEffect);
+      const lw = 0.8 + e * 3.4;
+      // payment glow tints toward blue only where the pass is paying in
+      const pay = Math.max(0, passEffect) * 1.4;
+      const sr = Math.floor(242 - pay * 60), sg = Math.floor(226 - pay * 10), sb = Math.floor(198 + pay * 50);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      ctx.strokeStyle = `rgba(${sr},${sg},${sb},${0.05 * e * df})`;
+      ctx.lineWidth = lw * 3.2; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      ctx.strokeStyle = `rgba(${sr},${sg},${sb},${Math.min(0.9, (0.10 + e * 0.5) * df)})`;
+      ctx.lineWidth = lw; ctx.stroke();
+      }
+  }
+  // ── Spiral — with reuse re-lighting ──
+  // Each pass re-lights the windings beneath it at the same longitude:
+  // the same input, drawn on again.
+  if (steps > 2) {
+    const proj = spiralPts.slice(0, steps).map(([x3,y3,z3]) =>
+      project(x3,y3,z3,cx,cy,rotX,rotY,scale)
+    );
+    // Open loop after 2025: the climb dims as the Source it feeds on degrades
+    const stall = (loopMode === 'open' && progress > 1)
+      ? 0.35 + 0.65 * Math.min(1, healthShown / 0.5) : 1;
+    const headGap = progress < 1 ? 40 : 0;
+    for (let i = 1; i < proj.length; i++) {
+      const [x,y,z] = proj[i];
+      const [px,py] = proj[i-1];
+      const age = i / proj.length;
+      const df = Math.max(0.1, (z + 2.5) / 5.5);
+      const relight = i < proj.length - headGap
+        ? Math.exp(-Math.pow(angDist(spiralU[i], sweepU), 2) / 0.035) * reuseW
+        : 0;
+      const alpha = Math.min(1, (age * 0.88 + relight * 0.55) * df * stall);
+      const b = Math.floor(Math.min(255, 158 + age * 90 + relight * 60));
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(x,y);
+      ctx.strokeStyle = `rgba(${b},${b-4},${b-10},${alpha})`;
+      ctx.lineWidth = (age > 0.88 ? 4.4 : 3.1) + relight * 1.2;
+      ctx.stroke();
+    }
+    const [tx,ty] = proj[proj.length-1];
+    const g = ctx.createRadialGradient(tx,ty,0,tx,ty,18);
+    g.addColorStop(0,`rgba(248,242,225,${0.45 * stall})`);
+    g.addColorStop(1,'rgba(248,242,225,0)');
+    ctx.beginPath(); ctx.arc(tx,ty,18,0,TAU);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); ctx.arc(tx,ty,4,0,TAU);
+    ctx.fillStyle = `rgba(250,244,228,${0.96 * stall})`; ctx.fill();
+  }
+
+  // ── Particles ──
+  const activeParts = PCOUNT;
+  parts.slice(0, Math.min(activeParts, PCOUNT)).forEach(p => {
+    const vv = ((p.v % TAU) + TAU) % TAU;
+    const x3 = (R + r * Math.cos(vv)) * Math.cos(p.u);
+    const y3 = r * Math.sin(vv);
+    const z3 = (R + r * Math.cos(vv)) * Math.sin(p.u);
+    const [x,y,z,s] = project(x3,y3,z3,cx,cy,rotX,rotY,scale);
+    const fi = Math.min(p.life / 0.2, 1);
+    const fo = 1 - Math.max((p.life - (p.maxLife - 0.25)) / 0.25, 0);
+    const distFromBore = Math.abs(vv - Math.PI) / Math.PI;
+    const boreBoost = vortex * Math.max(0, 1 - distFromBore*1.8);
+    const alpha = Math.min(1, fi * fo * Math.max(0.15, (z+2.5)/5.5) * (1.0 + boreBoost*1.2));
+    const sz = 1.4 + s*0.6;
+    let col;
+    if (p.type === 'extract') col = `rgba(225,175,70,${alpha})`;
+    else if (p.type === 'return') col = `rgba(214,198,164,${alpha})`;
+    else col = `rgba(215,195,145,${alpha})`;
+    ctx.beginPath(); ctx.arc(x,y,sz,0,TAU);
+    ctx.fillStyle = col; ctx.fill();
+  });
+
+  function light(x,y,size,color){
+    ctx.beginPath();ctx.arc(x,y,size,0,TAU);ctx.fillStyle=color;ctx.fill();
+  }
+  if(row.paid>0){
+    const path=f=>onSurface(rotY+1.95+f*2.65,Math.PI+f*Math.PI,cx,cy,scale);
+    ctx.beginPath();
+    for(let j=0;j<=96;j++){
+      const [x,y]=path(j/96);
+      ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle='#6bbdff99';ctx.lineWidth=1+dp*3;ctx.stroke();
+    ctx.shadowColor='#4eaaff';ctx.shadowBlur=9;
+    for(let j=0;j<row.paid*2;j++){
+      const [x,y]=path((ts/2400+j/(row.paid*2))%1);
+      light(x,y,2.6,'#99d6ff');
+    }
+    ctx.shadowBlur=0;
+  }
+  if(startTip!==null){
+    const elapsed=(ts-startTip)/1000;
+    const next=clamp(Math.floor(elapsed/4),0,4);
+    if(next!==stage){
+      stage=next;get('story').textContent=stages[stage];
+    }
+    const fade=clamp((18-elapsed)/2,0,1);
+    ctx.save();ctx.globalAlpha=fade;ctx.shadowColor='#ffbd3e';ctx.shadowBlur=12;
+    for(let j=30;j>=0;j--){
+      const f=clamp((elapsed-j*.045)/16,0,1);
+      const [x,y]=onSurface(rotY+3.45+f*TAU,Math.PI*f,cx,cy,scale);
+      light(x,y,j===0?5:2,'rgba(255,204,86,'+(1-j/31)+')');
+    }
+    ctx.restore();
+    if(elapsed>=22){startTip=null;stage=-1;get('tip').textContent='Replay the tip'}
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></html>

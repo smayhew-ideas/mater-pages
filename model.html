@@ -150,7 +150,7 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
-  #still-btn {
+  .timeline-action {
     font-size: 8px;
     font-weight: 500;
     letter-spacing: 3px;
@@ -163,7 +163,7 @@
     transition: all 0.2s;
     font-family: inherit;
   }
-  #still-btn:hover {
+  .timeline-action:hover {
     color: rgba(210,185,120,0.8);
     border-color: rgba(210,185,120,0.35);
   }
@@ -323,7 +323,7 @@
   /* Design pass, 22 Nov evening: square type, quieter chrome, a little Gibson */
   :root { --fd: 'Michroma', 'Eurostile', 'Square 721 Extended', sans-serif; --fb: 'Saira', 'Eurostile', sans-serif; }
   html, body { font-family: var(--fb) !important; }
-  a.mark-top, .rams-title, .lg-title, .fork-k, .rams-now, #year, .btn, #still-btn, .fbtn, #tl-split, #tl-left, #tl-right, .mark-sub {
+  a.mark-top, .rams-title, .lg-title, .fork-k, .rams-now, #year, .btn, .timeline-action, .fbtn, #tl-split, #tl-left, #tl-right, .mark-sub {
     font-family: var(--fd) !important; font-weight: 400 !important;
   }
   a.mark-top { font-size: 12px !important; letter-spacing: 7px !important; color: rgba(232,222,196,0.9) !important; }
@@ -355,7 +355,7 @@
   #timeline-slider { height: 2px !important; width: 320px; }
   #timeline-slider::-webkit-slider-thumb { width: 12px !important; height: 12px !important; background: rgba(232,222,196,0.95) !important; }
   #timeline-slider::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: rgba(232,222,196,0.95); }
-  #still-btn { font-size: 7.5px !important; letter-spacing: 2.5px !important; padding: 8px 12px !important; color: rgba(205,195,170,0.7) !important; border: 1px solid rgba(215,205,180,0.22) !important; background: none !important; }
+  .timeline-action { font-size: 7.5px !important; letter-spacing: 2.5px !important; padding: 8px 12px !important; color: rgba(205,195,170,0.7) !important; border: 1px solid rgba(215,205,180,0.22) !important; background: none !important; }
   #year { font-size: 10px !important; letter-spacing: 5px !important; color: rgba(215,195,140,0.7) !important; }
   #dividend-indicator { display: none !important; }
 
@@ -410,11 +410,16 @@
   /* In-between widths (small laptops, iPad landscape): keep the Source Index chart, drop its note */
   @media (min-width: 901px) and (max-width: 1299px) { .lg-note { display: none; } #hint { display: none; } }
   #bo:disabled { cursor: default; opacity: 0.75; }
+  #scene-reading {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
 </style>
 </head>
 <body>
 
 <div id="app"><canvas id="c"></canvas>
+<div id="scene-reading" aria-live="polite" aria-atomic="true"></div>
 
 <div id="mark">
   <a class="mark-top" href="letter.html">Mater</a>
@@ -470,7 +475,8 @@
   </span>
   <span id="tl-right">2044</span>
   <span id="tl-label">Year 0 · 2015</span>
-  <button id="still-btn">Still</button>
+  <button class="timeline-action" type="button" id="jump-to-fork" aria-label="Go to the 2025 fork">Fork</button>
+  <button class="timeline-action" type="button" id="still-btn">Still</button>
 </div>
 
 <div id="controls">
@@ -582,7 +588,7 @@ function indicatorFor(p) {
   if (p >= 0.91) return '2025 · The Loop Is Open';
   return '';
 }
-function sliderToProgress(v) { return v <= 100 ? v / 100 : 1 + (v - 100) / 100 * (P_END - 1); }
+function sliderToProgress(v) { return v <= 100 ? v / 100 : (100 + (v - 100) * (P_END - 1)) / 100; }
 function progressToSlider(p) { return p <= 1 ? p * 100 : 100 + (p - 1) / (P_END - 1) * 100; }
 
 // Dividend reaches full only at closure (2044) — the bloom completes when the loop does
@@ -924,6 +930,11 @@ const ANN_CLOSED = [
   {
     p: 1.06, window: 0.12,
     center: { year: '2026–30', title: 'Provenance', fact: 'Data lineage systems emerge.\nTraining datasets become\ndeclared and traceable.\nThe substrate\nbecomes legible.' },
+    scene: {
+      title: 'The Upper Creek',
+      body: 'At the library, the assistant answers in seconds. The librarian opens the survey and sees who walked the upper creek, when she went, and which bank high water kept her from checking.',
+      changes: [],
+    },
     left:   { body: 'Blue return arc appears\nfor the first time.\nFaint — a suggestion\nof the path back.\nThe loop has a direction\nit has never had before.' },
     right:  { body: 'The first mechanism:\nmake the raw material visible.\nYou cannot compensate\nwhat you cannot see.\nProvenance is the\nprerequisite.' },
   },
@@ -936,6 +947,11 @@ const ANN_CLOSED = [
   {
     p: 1.38, window: 0.17,
     center: { year: '2035–40', title: 'License', fact: 'Model license fees scale with compute.\nThe Dividend floor is established.\nA share of AI revenue\nenters the return arc.\nThe first real flow.' },
+    scene: {
+      title: 'The Next Survey',
+      body: 'A teacher asks whether a species still breeds there. The accounts now include the cost of keeping the records current. Through MATER, the atlas pays the field recorder for a weekday to go back.',
+      changes: ['Care 70 → 90', 'Trust 72 → 87', 'Empathy 75 → 90'],
+    },
     left:   { body: 'Return arc luminous.\nEach pass now pays\ninto the Source band.\nThe bore cloud breathes\nmore slowly — the\npressure is releasing.' },
     right:  { body: 'The Trust receives\nthe first Distributed Dividend.\nHeld for the whole,\nnot paid to the few.\nNot enough.\nBut the structure\nis established.' },
   },
@@ -948,6 +964,11 @@ const ANN_CLOSED = [
   {
     p: 1.86, window: 0.15,
     center: { year: '2044', title: 'The Loop Closes', fact: 'A closed economic loop.\nThe substrate is compensated.\nThe open loop\nis a memory.' },
+    scene: {
+      title: 'The Class Trip',
+      body: 'The teacher takes the class to the upper creek. One student asks to come on the next survey. When the atlas puts next year’s visits on the calendar, the field recorder signs up.',
+      changes: ['Hope 68 → 93', 'Meaning-making 70 → 90'],
+    },
     left:   { body: 'The bore — always\nbreathing in, never out —\nbegins to exhale.\nThe fermata resolves.\nThe torus is complete.' },
     right:  { body: 'Beautiful.\nThe form showed\nwhere the loop had to go.\nThe line item decided\nhow it got there.' },
   },
@@ -955,20 +976,35 @@ const ANN_CLOSED = [
 
 const ANN_OPEN = [
   {
-    p: 1.06, window: 0.25,
+    p: 1.06, window: 0.32,
     center: { year: '2026–35', title: 'Dilution', fact: 'No provenance. No price.\nContribution moves behind walls.\nModels train on model output.\nCounterfeit trust\ndrives out the genuine.' },
+    scene: {
+      title: 'The Upper Creek',
+      body: 'At the library, the assistant answers in seconds. Its short answer lists the species recorded at the upper creek. The survey date and the note about the bank missed in high water stay in the atlas.',
+      changes: ['Context 60 → 30', 'Memory 55 → 35', 'Nuance 68 → 43'],
+    },
     left:   { body: 'No blue arc.\nThe Source band narrows\nunder every pass.\nReuse continues.\nPayment does not.' },
     right:  { body: 'Priced at zero,\nthe signal is debased.\nThe real shrug is discounted\nwith the simulated one.\nEveryone pays\nto verify what\nwas once free.' },
   },
   {
-    p: 1.40, window: 0.36,
+    p: 1.38, window: 0.45,
     center: { year: '2035–43', title: 'Enclosure', fact: 'Trust becomes a premium.\nPrivate vaults. Walled enclaves.\nTo be known accurately\nis sold back as a service.' },
+    scene: {
+      title: 'The Next Survey',
+      body: 'A teacher asks whether a species still breeds there. The librarian checks the atlas. The last visit was three seasons ago. The field recorder is asked to go back, but the survey needs a weekday she can’t take off.',
+      changes: ['Trust 72 → 52'],
+    },
     left:   { body: 'The bore keeps drawing.\nNothing returns\nto the Source.\nThe spiral dims —\nit climbs on\ndegraded material.' },
     right:  { body: 'Fracture, not closure.\nThe source breaks\ninto walled pieces,\nrationed by whoever\nbuilds the walls.' },
   },
   {
     p: 1.86, window: 0.15,
     center: { year: '2044', title: 'The Loop Is Still Open', fact: 'The geometry still\npoints to closure.\nNo one turned the screw.' },
+    scene: {
+      title: 'The Class Trip',
+      body: 'The teacher takes the class to a site someone surveyed this year. The librarian used to talk through the upper creek route with each class. With only the old survey, she sends the same atlas link to everyone.',
+      changes: ['Empathy 75 → 60'],
+    },
     left:   { body: 'Source band\nnear zero.\nThe same form.\nNo return path.' },
     right:  { body: 'A decade spent\nwhere a line item\nwould have done.\nToggle the loop\nto see the other road.' },
   },
@@ -983,6 +1019,7 @@ const FD = "Michroma, 'Eurostile', 'Square 721 Extended', sans-serif";   // disp
 const FB = "Saira, 'Eurostile', sans-serif";                               // body: square, light
 const CYAN = (a) => `rgba(104,212,224,${a})`;                               // accent: chrome, codes, marks
 const READ_S = 12, TRAVEL = 0.03, PACE_FADE = 0.012;   // one speed: brisk, pause to read
+const SCENE_READ_S = 15;
 const CARD_FADE_T = 0.75;  // seconds; cards ease in and out over about 2 s
 const CARD_MIN_S = 9;      // a card stays up at least this long, even if the spiral moves on
 let cardClock = 0, shownCard = null;
@@ -993,7 +1030,9 @@ let paceR = TRAVEL;               // current, eased speed (progress per second)
 function paceRate(p) {
   const list = ANN_COMMON.concat(loopMode === 'closed' ? ANN_CLOSED : ANN_OPEN);
   for (const a of list) {
-    if (p >= a.p - PACE_FADE && p < a.p + a.window) return (a.window + PACE_FADE) / READ_S;
+    if (p >= a.p - PACE_FADE && p < a.p + a.window) {
+      return (a.window + PACE_FADE) / (a.scene ? SCENE_READ_S : READ_S);
+    }
   }
   return TRAVEL;
 }
@@ -1021,6 +1060,7 @@ const PANELS = [];   // card rectangles drawn this frame — tap one to pause
 const slider = document.getElementById('timeline-slider');
 const tlLabel = document.getElementById('tl-label');
 const divEl = document.getElementById('dividend-indicator');
+const sceneReading = document.getElementById('scene-reading');
 
 let lastT = performance.now();
 
@@ -1046,6 +1086,13 @@ function hideFork() {
   forkChoice.hidden = false;
   forkEntry.hidden = true;
   forkEl.setAttribute('aria-labelledby', 'fork-h');
+}
+function showFork() {
+  forkShown = true;
+  progress = 1.0;
+  setPaused(true);
+  forkEl.inert = false;
+  forkEl.classList.add('show');
 }
 function togglePause() {
   if (forkEl.inert) setPaused(!paused);
@@ -1078,6 +1125,13 @@ btns.reset.addEventListener('click', () => {
   setPaused(false);
 });
 btns.mode.addEventListener('click', () => setMode(loopMode === 'closed' ? 'open' : 'closed'));
+document.getElementById('jump-to-fork').addEventListener('click', () => {
+  hideFork();
+  setMode('open');
+  scrubbing = false;
+  showFork();
+  forkChoice.querySelector('.fbtn').focus();
+});
 
 slider.addEventListener('input', () => {
   hideFork();
@@ -1164,7 +1218,7 @@ function draw(ts) {
   Ledger.update(progress, healthShown);
   // The record ends at 2025: stop and ask which road
   if (!paused && !scrubbing && !forkShown && prevProgress < 1.0 && progress >= 1.0) {
-    forkShown = true; progress = 1.0; setPaused(true); forkEl.inert = false; forkEl.classList.add('show');
+    showFork();
   }
   // The toggle is the record (open, locked) until 2025; after that it follows the reader's choice
   {
@@ -1588,9 +1642,15 @@ function draw(ts) {
     let inWin = null;
     for (const a of active) if (progress >= a.p && progress <= a.p + (a.window || 0.10)) inWin = a;
     if (inWin && inWin !== shownCard) { shownCard = inWin; inWin._t0 = cardClock; }
-    else if (!inWin && shownCard && (!active.includes(shownCard) || cardClock - shownCard._t0 > CARD_MIN_S
+    else if (!inWin && shownCard && (scrubbing || !active.includes(shownCard) || cardClock - shownCard._t0 > CARD_MIN_S
              || progress < shownCard.p)) shownCard = null;
   }
+  const scene = shownCard?.scene;
+  const sceneDescription = scene
+    ? [loopMode === 'closed' ? 'Closed loop' : 'Open loop', scene.title, scene.body,
+        ...(scene.changes.length ? ['Capacity scenario: ' + scene.changes.join(', ')] : [])].join('. ')
+    : '';
+  if (sceneReading.textContent !== sceneDescription) sceneReading.textContent = sceneDescription;
   const kIn  = 1 - Math.exp(-raw / CARD_FADE_T);
   const kOut = 1 - Math.exp(-raw / (CARD_FADE_T * 0.75));
   const othersVisible = allAnn.some(a => a !== shownCard && (a._a || 0) > 0.06);
@@ -1610,6 +1670,21 @@ function draw(ts) {
   const PAD       = Math.round(bodySize * 1.15);
   PANELS.length = 0;
   const widest = (lines) => lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+  function wrapText(text, maxWidth) {
+    const lines = [];
+    let line = '';
+    for (const word of text.split(' ')) {
+      const candidate = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(candidate).width > maxWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
   function panel(x, y, w, h, a) {
     ctx.save();
     ctx.fillStyle = `rgba(236,232,222,${0.11 * a})`;
@@ -1638,22 +1713,36 @@ function draw(ts) {
 
     if (ann.center) {
       const c2 = ann.center;
-      const lines = c2.fact.split('\n');
-      const factY = cy + scale * (narrow ? 0.98 : 0.66);
+      const scene = ann.scene;
+      const title = scene?.title || c2.title;
+      const preferredY = cy + scale * (narrow ? 0.98 : 0.66);
       const code = ann.p >= 1.0
         ? `${c2.year}  /  SRC ${healthShown.toFixed(2)}  /  DRAWN`
         : `${c2.year}  /  SRC ${healthShown.toFixed(2)}  /  MEASURED`;
       ctx.save();
       ctx.font = `300 ${bodySize}px ${FB}`;
+      const sceneWidth = narrow ? Math.min(W - 56, 370) : Math.min(370, scale * 2.1);
+      const lines = scene ? wrapText(scene.body, sceneWidth) : c2.fact.split('\n');
       let bw = widest(lines);
+      const capacitySize = Math.max(11, Math.floor(bodySize * 0.88));
+      ctx.font = `400 ${capacitySize}px ${FB}`;
+      const capacityLines = scene?.changes.length
+        ? wrapText('Capacity scenario · ' + scene.changes.join(' · '), sceneWidth)
+        : [];
+      bw = Math.max(bw, widest(capacityLines));
       ctx.font = `400 ${titleSize}px ${FD}`; spaced(1);
-      bw = Math.max(bw, ctx.measureText(c2.title.toUpperCase()).width);
+      bw = Math.max(bw, ctx.measureText(title.toUpperCase()).width);
       ctx.font = `400 ${yearSize}px ${FD}`; spaced(2);
       bw = Math.max(bw, ctx.measureText(code).width);
+      const titleOffset = yearSize * 1.9;
+      const bodyOffset = titleOffset + titleSize * 1.55 + bodySize * 0.9;
+      const capacityOffset = bodyOffset + lines.length * lineH;
+      const capacityHeight = capacityLines.length * capacitySize * 1.4;
+      const h = capacityOffset + capacityHeight + PAD * 1.5;
+      const factY = scene ? Math.min(preferredY, H - (narrow ? 92 : 80) - h + PAD) : preferredY;
       const titleY2 = factY + yearSize * 1.9;
       const ruleY = titleY2 + titleSize * 1.55;
-      const bodyY = ruleY + bodySize * 0.9;
-      const h = (bodyY + lines.length * lineH) - factY + PAD * 1.5;
+      const bodyY = factY + bodyOffset;
       panel(cx - bw / 2 - PAD * 1.4, factY - PAD, bw + PAD * 2.8, h, alpha);
       centerBottom = factY - PAD + h;
       ctx.textAlign = 'center';
@@ -1663,7 +1752,7 @@ function draw(ts) {
       ctx.fillText(code, cx, factY);
       ctx.font = `400 ${titleSize}px ${FD}`; spaced(1);
       ctx.fillStyle = warm(alpha * 0.9);
-      ctx.fillText(c2.title.toUpperCase(), cx, titleY2);
+      ctx.fillText(title.toUpperCase(), cx, titleY2);
       spaced(0);
       const rw = scale * 0.06;
       ctx.strokeStyle = warm(alpha * 0.3);
@@ -1672,6 +1761,9 @@ function draw(ts) {
       ctx.font = `300 ${bodySize}px ${FB}`;
       ctx.fillStyle = mid(alpha * 0.82);
       lines.forEach((line, i) => ctx.fillText(line, cx, bodyY + i * lineH));
+      ctx.font = `400 ${capacitySize}px ${FB}`;
+      ctx.fillStyle = cool(alpha * 0.9);
+      capacityLines.forEach((line, i) => ctx.fillText(line, cx, factY + capacityOffset + i * capacitySize * 1.4));
       ctx.restore();
     }
 
@@ -1706,12 +1798,14 @@ function draw(ts) {
       lines.forEach((line, i) => ctx.fillText(line, x, y + headSize * 2.4 + i * lineH));
       ctx.restore();
     };
+    const substrate = ann.scene ? ann.center.fact : ann.right?.body;
+    const substrateHeading = ann.scene ? ann.center.title : 'Substrate';
     if (narrow) {
       // Phone: the Substrate card (the human story) stacks under the centre card; Geometry is left out
-      if (ann.right) side(ann.right.body, 'Substrate', cx, 'center', warm, centerBottom + 10 + PAD);
+      if (substrate) side(substrate, substrateHeading, cx, 'center', warm, centerBottom + 10 + PAD);
     } else {
       if (ann.left)  side(ann.left.body,  'Geometry',  cx - scale * SIDE, 'right', cool);
-      if (ann.right) side(ann.right.body, 'Substrate', cx + scale * SIDE, 'left',  warm);
+      if (substrate) side(substrate, substrateHeading, cx + scale * SIDE, 'left',  warm);
     }
   });
 
@@ -1883,6 +1977,7 @@ function stopAudioEngine() {
 }
 
 // Sound control removed from the bar (22 Nov 2026); the ambient engine above is kept for later.
+if (new URLSearchParams(location.search).get('start') === 'fork') showFork();
 </script>
 </body>
 </html>

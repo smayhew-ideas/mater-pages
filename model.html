@@ -501,6 +501,16 @@ const angDist = (a, b) => Math.abs((((a - b) % TAU) + TAU * 1.5) % TAU - Math.PI
 
 const c = document.getElementById('c');
 const ctx = c.getContext('2d');
+// MATER identity — bracketed homepage SVG, embedded for a self-contained model.
+// Naming is independent of dividend progress; play and scrub use the same reveal.
+const MATER_MARK_SVG = "<svg width=\"488\" height=\"90\" viewBox=\"0 0 488 90\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<g opacity=\"0.64\" filter=\"url(#filter0_i_3504_162)\">\n<path d=\"M-8.58307e-05 89.784V-4.95911e-05H39.3449V16.512H23.3489V73.2719H39.3449V89.784H-8.58307e-05ZM43.8337 88.752V26.8319H67.8277V36.507H68.0857C71.6977 31.089 77.8897 25.7999 91.1767 25.7999H92.7247C107.818 25.7999 115.687 29.154 119.557 38.7H119.686C123.169 31.2179 131.167 25.7999 145.357 25.7999H146.905C170.383 25.7999 176.188 32.2499 176.188 56.2439V88.752H152.194V57.921C152.194 46.698 149.356 44.118 139.81 44.118H138.391C124.072 44.118 122.008 47.601 122.008 58.0499V88.752H98.0137V57.921C98.0137 46.4399 94.7887 44.118 85.6297 44.118H84.2107C70.0207 44.118 67.8277 47.4719 67.8277 58.0499V88.752H43.8337ZM201.261 89.784C175.59 89.784 170.946 85.398 170.946 70.563V67.725C170.946 53.6639 177.267 49.2779 201.519 49.2779H204.486C216.999 49.2779 223.965 50.4389 227.319 54.5669H227.835V49.794C227.835 41.0219 226.287 39.7319 213.258 39.7319H210.42C197.262 39.7319 195.327 41.0219 195.327 44.7629V45.6659H172.623V44.2469C172.623 30.057 181.137 25.7999 211.581 25.7999H214.806C245.895 25.7999 251.7 30.3149 251.7 55.986V88.752H227.964V81.657H227.577C223.32 86.946 219.837 89.784 204.099 89.784H201.261ZM210.807 75.594H212.226C226.932 75.594 228.351 74.046 228.351 69.402V68.628C228.351 63.984 226.932 62.436 212.226 62.436H210.807C195.972 62.436 194.424 63.726 194.424 68.628V69.402C194.424 74.304 195.972 75.594 210.807 75.594ZM282.183 89.784C260.124 89.784 254.061 83.85 254.061 65.2739V43.215H242.451V26.8319H254.061V10.707H277.668V26.8319H315.207V43.215H277.668V61.146C277.668 71.208 278.958 72.3689 286.827 72.3689H288.117C295.728 72.3689 296.502 70.821 296.502 63.4679V61.533H316.884V67.4669C316.884 84.4949 309.144 89.784 285.15 89.784H282.183ZM347.85 89.784C316.374 89.784 307.344 85.398 307.344 58.695V57.1469C307.344 30.573 318.18 25.7999 344.883 25.7999H349.269C376.875 25.7999 387.969 30.057 387.969 52.116V62.5649H330.822V63.8549C330.822 73.53 333.66 74.82 347.979 74.82H350.559C363.588 74.82 365.781 73.53 365.781 68.3699V67.854H388.227V69.2729C388.227 85.656 376.488 89.784 352.494 89.784H347.85ZM330.822 49.923H365.265V48.762C365.265 41.9249 362.943 39.861 348.366 39.861H347.205C333.273 39.861 330.822 41.9249 330.822 49.923ZM383.29 88.752V26.8319H406.897V39.3449H407.284C410.251 30.96 416.443 25.7999 430.504 25.7999H431.794C449.08 25.7999 452.95 32.1209 452.95 47.7299C452.95 49.407 452.95 52.7609 452.692 55.083H431.149V51.0839C431.149 44.7629 428.827 43.3439 420.442 43.3439H419.41C410.38 43.3439 407.284 46.956 407.284 57.921V88.752H383.29ZM448.042 89.784V73.2719H464.038V16.512H448.042V-4.95911e-05H487.387V89.784H448.042Z\" fill=\"white\"/>\n</g>\n<defs>\n<filter id=\"filter0_i_3504_162\" x=\"0\" y=\"0\" width=\"487.387\" height=\"93.7839\" filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\n<feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"/>\n<feBlend mode=\"normal\" in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"/>\n<feColorMatrix in=\"SourceAlpha\" type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0\" result=\"hardAlpha\"/>\n<feOffset dy=\"4\"/>\n<feGaussianBlur stdDeviation=\"2\"/>\n<feComposite in2=\"hardAlpha\" operator=\"arithmetic\" k2=\"-1\" k3=\"1\"/>\n<feColorMatrix type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0\"/>\n<feBlend mode=\"normal\" in2=\"shape\" result=\"effect1_innerShadow_3504_162\"/>\n</filter>\n</defs>\n</svg>";
+const materMark = new Image();
+materMark.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MATER_MARK_SVG);
+function materIdentityAlpha(p, mode) {
+  if (mode !== 'closed') return 0;
+  const t = clamp((p - 1.0) / 0.12, 0, 1);
+  return t * t * (3 - 2 * t);
+}
 const yearEl = document.getElementById('year');
 
 // Size from the canvas as actually displayed (iPad Safari can report a stale window size after rotation)
@@ -1382,6 +1392,19 @@ function draw(ts) {
         ctx.fillStyle = eye; ctx.fill();
       }
     }
+  }
+
+  // ── MATER — the source acquires its identity ──
+  // Behind the spiral and live particles, not a screen-fixed title.
+  // Preserve original SVG aspect and apply the homepage's 59% layer opacity. No added blue glow.
+  const identityAlpha = materIdentityAlpha(progress, loopMode);
+  if (identityAlpha > 0 && materMark.complete && materMark.naturalWidth > 0) {
+    const markW = Math.min(scale * 1.55, W * 0.55);
+    const markH = markW * 90 / 488;
+    ctx.save();
+    ctx.globalAlpha = identityAlpha * 0.59;
+    ctx.drawImage(materMark, cx - markW / 2, cy - markH / 2, markW, markH);
+    ctx.restore();
   }
 
   // ── THE SOURCE — outer equator band ──

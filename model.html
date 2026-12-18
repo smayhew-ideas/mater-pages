@@ -410,6 +410,14 @@
   /* In-between widths (small laptops, iPad landscape): keep the Source Index chart, drop its note */
   @media (min-width: 901px) and (max-width: 1299px) { .lg-note { display: none; } #hint { display: none; } }
   #bo:disabled { cursor: default; opacity: 0.75; }
+  #mark .figure-link {
+    margin-left: 18px;
+    font: 400 12px/1.5 var(--fb, sans-serif);
+    color: rgba(232,222,196,0.88);
+    text-underline-offset: 4px;
+    text-decoration-color: rgba(232,222,196,0.45);
+  }
+  #mark .figure-link:hover, #mark .figure-link:focus-visible { color: rgb(140,228,236); }
 </style>
 </head>
 <body>
@@ -418,6 +426,7 @@
 
 <div id="mark">
   <a class="mark-top" href="https://same-fox-777304.framer.app/">Mater</a>
+  <a class="figure-link" href="scissors.html" target="_blank" rel="noopener">The Scissors ↗</a>
   <div class="mark-sub">From the open letter <i>We Are the Source</i></div>
 </div>
 
